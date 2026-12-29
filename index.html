@@ -15,6 +15,19 @@ input,select,textarea{width:100%;margin-bottom:8px;background:var(--card);color:
 nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--g);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;padding:14px 0;border-radius:0;color:#fff}nav .on{color:var(--y);font-weight:700}
 .hero{text-align:center;padding-top:8vh}
+
+#msg:empty{display:none}#msg{background:#fff6d6;border:1px solid #d4af37;border-radius:14px;padding:12px;margin:8px 0;font-weight:600}
+.lg{position:relative;text-align:center;margin:-14px;padding:16px 14px 0;min-height:calc(100vh - 110px);overflow:hidden;background:linear-gradient(#f4f8f5,#e9f2ec)}
+.skyline{position:absolute;inset:auto 0 0 0;width:100%;height:auto;pointer-events:none}
+.bags{margin-top:18px;position:relative}
+.ttl{color:#0b3d2e;font-size:26px;margin:14px 0 4px;position:relative}
+.sub{color:#6b7a72;margin:0 0 18px;position:relative}
+.card{position:relative;background:#fff;border-radius:22px;padding:16px;box-shadow:0 6px 20px #0b3d2e18;text-align:start}
+.f{position:relative}.f .ic{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);z-index:1;font-size:18px}
+.f input{padding-inline-start:44px;border-radius:14px;margin:0 0 10px}
+.r2{display:flex;gap:10px;margin-top:6px}.r2 button{flex:1;padding:14px;font-size:17px;font-weight:700;border-radius:14px}
+.r2 .alt{background:#f7c31c;color:#0b3d2e}
+.wave{position:relative;height:90px;margin:24px -14px 0;background:#0b3d2e;border-top:6px solid #d4af37;border-radius:50% 50% 0 0/40px 40px 0 0}
 </style></head><body>
 <header>سوق العرب</header><main><p id="msg" role="status"></p><div id="app">جاري التحميل...</div></main><nav id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -35,9 +48,30 @@ const img=a=>a.image_path?`<img alt="" src="${db.storage.from('ad-images').getPu
 const card=(a,extra='')=>`<div class="c">${img(a)}<b>${esc(a.title)}</b><div class="p">${a.price} درهم</div><div class="m">${esc(a.city)}، ${esc(a.country)} · ${esc(a.category)}</div><p>${esc(a.description)}</p>${extra}</div>`;
 const list=()=>ads.filter(a=>(!cat||a.category==cat)&&(!ctry||a.country==ctry)&&(a.title+a.city).includes(q))
  .map(a=>card(a,`<a href="tel:${esc(a.phone)}"><button>اتصل بالبائع</button></a>`)).join('')||'<p>لا توجد إعلانات مطابقة.</p>';
-const loginView=()=>`<div class="hero"><div style="font-size:64px">🛍️</div><h2>مرحباً بك في سوق العرب</h2><p class="m">سجّل الدخول باش تتابع</p></div>
-<div class="c">${inp('name','الاسم الكامل (للتسجيل)')}${inp('mail','البريد الإلكتروني','email')}${inp('pass','كلمة السر (8 حروف أو أكثر)','password')}
-<div class="r">${btn('دخول','in')}${btn('حساب جديد','up','alt')}</div></div>`;
+const loginView=()=>`<div class="lg">
+<svg class="skyline" viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#0b3d2e" opacity=".09">
+<rect x="318" y="28" width="26" height="132"/><path d="M312 30 L331 4 L350 30Z"/><rect x="306" y="60" width="38" height="100"/>
+<path d="M240 160 V118 Q240 96 262 96 Q284 96 284 118 V160Z"/><circle cx="262" cy="92" r="6"/>
+<rect x="0" y="136" width="400" height="24"/><path d="M20 136 Q8 90 36 58 Q22 92 42 136Z"/><path d="M34 136 Q30 96 56 74 Q44 102 52 136Z"/>
+<path d="M80 136 Q80 110 100 110 Q120 110 120 136Z"/><rect x="0" y="0" width="0" height="0"/></g></svg>
+<div class="bags"><svg viewBox="0 0 220 190" width="200" aria-hidden="true">
+<path d="M122 62 Q128 18 152 22 Q178 28 170 72" fill="none" stroke="#f5b400" stroke-width="7"/>
+<rect x="128" y="70" width="82" height="108" rx="6" fill="#f7c31c"/>
+<g stroke="#e0a100" stroke-width="7"><line x1="128" y1="98" x2="210" y2="98"/><line x1="128" y1="126" x2="210" y2="126"/><line x1="128" y1="154" x2="210" y2="154"/></g>
+<path d="M82 78 Q88 20 118 22 Q148 26 142 84" fill="none" stroke="#e91e8c" stroke-width="8"/>
+<rect x="58" y="80" width="106" height="110" rx="6" fill="#ff2d95"/>
+<path d="M76 110 h6 M96 110 h6 M116 110 h6 M86 130 h6 M106 130 h6 M126 130 h6 M76 150 h6 M96 150 h6" stroke="#ffd1ea" stroke-width="4" stroke-linecap="round"/>
+</svg></div>
+<h2 class="ttl">مرحباً بك في سوق العرب</h2>
+<p class="sub">سجّل الدخول باش تتابع</p>
+<div class="card">
+<div class="f"><span class="ic">👤</span>${inp('name','الاسم الكامل (للتسجيل)')}</div>
+<div class="f"><span class="ic">✉️</span>${inp('mail','البريد الإلكتروني','email')}</div>
+<div class="f"><span class="ic">🔒</span>${inp('pass','كلمة السر (8 حروف أو أكثر)','password')}</div>
+<div class="r2"><button data-a="in">دخول</button><button class="alt" data-a="up">حساب جديد</button></div>
+</div>
+<div class="wave"></div>
+</div>`;
 const views={
 async ads(){ads=ok(await db.from('ads').select('*').eq('status','approved').order('created_at',{ascending:false}).limit(100));
  return inp('q','ابحث بالعنوان أو المدينة')+`<select id="fc" aria-label="الدولة"><option value="">كل الدول</option>${opts(countries)}</select><select id="f" aria-label="الفئة"><option value="">كل الفئات</option>${opts(cats)}</select><div id="list">${list()}</div>`},
