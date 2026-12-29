@@ -38,7 +38,7 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const countries=['المغرب','الجزائر','تونس','ليبيا','مصر','السودان','موريتانيا','الصومال','جيبوتي','جزر القمر','فلسطين','الأردن','لبنان','سوريا','العراق','السعودية','اليمن','عُمان','الإمارات','قطر','البحرين','الكويت'];
 const cats=['سيارات','عقار','هواتف','حاسوب','أثاث','ملابس','خدمات','وظائف'];
 const status={new:'جديد',preparing:'قيد التحضير',ready:'بانتظار موصّل',onway:'في الطريق',done:'تم التسليم'};
-let user=null,role='buyer',tab='ads',cart={},q='',cat='',ctry='',ads=[];
+let authMode='in';let user=null,role='buyer',tab='ads',cart={},q='',cat='',ctry='',ads=[];
 const say=t=>{$('#msg').textContent=t};
 const btn=(l,a,c='')=>`<button class="${c}" data-a="${a}">${l}</button>`;
 const inp=(id,ph,type='text')=>`<input id="${id}" type="${type}" placeholder="${ph}" aria-label="${ph}">`;
@@ -62,13 +62,15 @@ const loginView=()=>`<div class="lg">
 <rect x="58" y="80" width="106" height="110" rx="6" fill="#ff2d95"/>
 <path d="M76 110 h6 M96 110 h6 M116 110 h6 M86 130 h6 M106 130 h6 M126 130 h6 M76 150 h6 M96 150 h6" stroke="#ffd1ea" stroke-width="4" stroke-linecap="round"/>
 </svg></div>
-<h2 class="ttl">مرحباً بك في سوق العرب</h2>
-<p class="sub">سجّل الدخول باش تتابع</p>
+<h2 class="ttl">${authMode=='up'?'إنشاء حساب جديد':'مرحباً بك في سوق العرب'}</h2>
+<p class="sub">${authMode=='up'?'سجّل ببريد جديد باش تبدا':'سجّل الدخول باش تتابع'}</p>
 <div class="card">
-<div class="f"><span class="ic">👤</span>${inp('name','الاسم الكامل (للتسجيل)')}</div>
+${authMode=='up'?`<div class="f"><span class="ic">👤</span>${inp('name','الاسم الكامل')}</div>`:''}
 <div class="f"><span class="ic">✉️</span>${inp('mail','البريد الإلكتروني','email')}</div>
 <div class="f"><span class="ic">🔒</span>${inp('pass','كلمة السر (8 حروف أو أكثر)','password')}</div>
-<div class="r2"><button data-a="in">دخول</button><button class="alt" data-a="up">حساب جديد</button></div>
+<div class="r2">${authMode=='up'
+ ?`<button data-a="up">إنشاء الحساب</button><button class="alt" data-a="mode:in">عندي حساب</button>`
+ :`<button data-a="in">دخول</button><button class="alt" data-a="mode:up">حساب جديد</button>`}</div>
 </div>
 <div class="wave"></div>
 </div>`;
@@ -106,6 +108,7 @@ document.addEventListener('click',async e=>{
  const [a,x,y,z]=b.dataset.a.split(':');say('');b.disabled=true;
  try{
   if(a=='tab')tab=x;
+  if(a=='mode')authMode=x;
   if(a=='in')ok(await db.auth.signInWithPassword({email:v('mail'),password:v('pass')}));
   if(a=='up'){const d=ok(await db.auth.signUp({email:v('mail'),password:v('pass'),options:{data:{full_name:v('name')},emailRedirectTo:location.href.split('#')[0]}}));
    if(!d.session){say('راجع بريدك واضغط رابط التأكيد، ثم سجّل الدخول.');return}}
