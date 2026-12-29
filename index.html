@@ -38,7 +38,7 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const countries=['المغرب','الجزائر','تونس','ليبيا','مصر','السودان','موريتانيا','الصومال','جيبوتي','جزر القمر','فلسطين','الأردن','لبنان','سوريا','العراق','السعودية','اليمن','عُمان','الإمارات','قطر','البحرين','الكويت'];
 const cats=['سيارات','عقار','هواتف','حاسوب','أثاث','ملابس','خدمات','وظائف'];
 const status={new:'جديد',preparing:'قيد التحضير',ready:'بانتظار موصّل',onway:'في الطريق',done:'تم التسليم'};
-let authMode='in';let user=null,role='buyer',tab='ads',cart={},q='',cat='',ctry='',ads=[];
+let authMode='in',guest=false;let user=null,role='buyer',tab='ads',cart={},q='',cat='',ctry='',ads=[];
 const say=t=>{$('#msg').textContent=t};
 const btn=(l,a,c='')=>`<button class="${c}" data-a="${a}">${l}</button>`;
 const inp=(id,ph,type='text')=>`<input id="${id}" type="${type}" placeholder="${ph}" aria-label="${ph}">`;
@@ -72,19 +72,21 @@ ${authMode=='up'?`<div class="f"><span class="ic">👤</span>${inp('name','ال�
  ?`<button data-a="up">إنشاء الحساب</button><button class="alt" data-a="mode:in">عندي حساب</button>`
  :`<button data-a="in">دخول</button><button class="alt" data-a="mode:up">حساب جديد</button>`}</div>
 </div>
+<p style="margin-top:14px"><button class="gbtn" data-a="guest">الدخول كضيف (تصفح بلا حساب)</button></p>
 <div class="wave"></div>
 </div>`;
+const gate=(m)=>`<div class="c"><b>${m}</b><p>${btn('تسجيل الدخول','gotologin','alt')}</p></div>`;
 const views={
 async ads(){ads=ok(await db.from('ads').select('*').eq('status','approved').order('created_at',{ascending:false}).limit(100));
  return inp('q','ابحث بالعنوان أو المدينة')+`<select id="fc" aria-label="الدولة"><option value="">كل الدول</option>${opts(countries)}</select><select id="f" aria-label="الفئة"><option value="">كل الفئات</option>${opts(cats)}</select><div id="list">${list()}</div>`},
-async add(){
+async add(){if(!user)return gate('سجّل الدخول باش تزيد إعلان للبيع');
  return `<h2>إعلان جديد</h2>${inp('t','العنوان')}${inp('p','الثمن بالدرهم','number')}
  <select id="cn" aria-label="الدولة">${opts(countries)}</select>${inp('ci','المدينة')}
  <select id="ca" aria-label="الفئة">${opts(cats)}</select><textarea id="d" placeholder="الوصف" rows="3"></textarea>${inp('tel','رقم الهاتف','tel')}
  <input id="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="صورة">${btn('أرسل للمراجعة','send','alt')}`},
 async food(){const s=ok(await db.from('shops').select('*,products(*)'));
- return s.map(x=>`<div class="c"><h2>${esc(x.name)}</h2><div class="m">${esc(x.country)}</div>${x.products.map(p=>`<div class="r"><span>${esc(p.name)}، ${p.price} درهم</span>${btn('+',`q:${x.id}:${p.id}:1`)}<b>${cart[x.id]?.[p.id]||0}</b>${btn('−',`q:${x.id}:${p.id}:-1`,'alt')}</div>`).join('')}${Object.values(cart[x.id]||{}).some(n=>n)?inp('ad'+x.id,'عنوان التوصيل')+`<p>التوصيل: ${x.delivery_fee} درهم، الدفع عند الاستلام</p>`+btn('أكّد الطلب','order:'+x.id):''}</div>`).join('')||'<p>لا توجد محلات بعد.</p>'},
-async me(){
+ return s.map(x=>`<div class="c"><h2>${esc(x.name)}</h2><div class="m">${esc(x.country)}</div>${x.products.map(p=>`<div class="r"><span>${esc(p.name)}، ${p.price} درهم</span>${btn('+',`q:${x.id}:${p.id}:1`)}<b>${cart[x.id]?.[p.id]||0}</b>${btn('−',`q:${x.id}:${p.id}:-1`,'alt')}</div>`).join('')}${Object.values(cart[x.id]||{}).some(n=>n)?inp('ad'+x.id,'عنوان التوصيل')+`<p>التوصيل: ${x.delivery_fee} درهم، الدفع عند الاستلام</p>`+(user?btn('أكّد الطلب','order:'+x.id):gate('سجّل الدخول باش تطلب')):''}</div>`).join('')||'<p>لا توجد محلات بعد.</p>'},
+async me(){if(!user)return gate('سجّل الدخول باش تشوف حسابك وطلباتك');
  let h=`<div class="c">${esc(user.email)} ${btn('خروج','out','alt')}</div>`;
  if(role=='admin'){const w=ok(await db.from('ads').select('*').eq('status','pending'));
   h+='<h2>إعلانات للمراجعة</h2>'+(w.map(a=>card(a,`<div class="r">${btn('وافق','rev:'+a.id+':approved')}${btn('ارفض','rev:'+a.id+':rejected','alt')}</div>`)).join('')||'<p>لا شيء ينتظر.</p>')}
@@ -94,7 +96,7 @@ async me(){
   return `<div class="c"><b>${esc(x.shops.name)}</b><div>${x.items.map(i=>esc(i.name)+' × '+i.qty).join('، ')}</div><div>${esc(x.address)}</div><div class="p">${x.total} درهم</div><p>${status[x.status]}</p>${can?btn('المرحلة التالية','next:'+x.id):''}</div>`}).join('')||'<p>لا توجد طلبات.</p>')}
 };
 async function render(){
- if(!user){$('#nav').innerHTML='';$('#app').innerHTML=loginView();return}
+ if(!user&&!guest){$('#nav').innerHTML='';$('#app').innerHTML=loginView();return}
  $('#nav').innerHTML=[['ads','السوق'],['add','بيع'],['food','توصيل'],['me','حسابي']].map(([k,n])=>btn(n,'tab:'+k,k==tab?'on':'')).join('');
  const t=tab;
  try{const h=await views[t]();if(t!=tab)return;$('#app').innerHTML=h;
@@ -109,10 +111,12 @@ document.addEventListener('click',async e=>{
  try{
   if(a=='tab')tab=x;
   if(a=='mode')authMode=x;
+  if(a=='guest'){guest=true;tab='ads'}
+  if(a=='gotologin'){guest=false;authMode='in'}
   if(a=='in')ok(await db.auth.signInWithPassword({email:v('mail'),password:v('pass')}));
   if(a=='up'){const d=ok(await db.auth.signUp({email:v('mail'),password:v('pass'),options:{data:{full_name:v('name')},emailRedirectTo:location.href.split('#')[0]}}));
    if(!d.session){say('راجع بريدك واضغط رابط التأكيد، ثم سجّل الدخول.');return}}
-  if(a=='out'){ok(await db.auth.signOut());cart={};tab='ads'}
+  if(a=='out'){ok(await db.auth.signOut());cart={};tab='ads';guest=false}
   if(a=='send'){const f=$('#file').files[0];let path=null;
    if(v('t').length<3||!(+v('p')>0)||!v('ci')||!v('tel'))throw Error('املأ العنوان والمدينة والهاتف، واكتب الثمن بالأرقام');
    if(f){if(f.size>3e6)throw Error('الصورة أكبر من 3 ميغا');
